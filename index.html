@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#12233d" />
+    <title>CareSense · Tour 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M3 11.5 12 4l9 7.5" stroke="#1f9e94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M5.5 10v9a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-9" stroke="#1f9e94" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 17.2s-2.6-1.6-2.6-3.3a1.5 1.5 0 0 1 2.6-1 1.5 1.5 0 0 1 2.6 1c0 1.7-2.6 3.3-2.6 3.3Z" fill="#c9760f"/>
+      </svg>
+      Care<strong>Sense</strong>
+    </div>
+    <p class="tagline">Así funciona por dentro: pasa el mouse (o toca) los puntos para conocer cada sensor. Arrastra para girar la maqueta, <kbd>scroll</kbd> para acercarte. Haz clic en el celular para ver la app.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <div id="canvas-root" class="loading">
+      <div class="loader" id="loader">Cargando la maqueta…</div>
+    </div>
+    <div id="hotspot-layer"></div>
+    <div class="hint" id="hint">Arrastra para girar · Scroll para acercar · Toca los puntos</div>
+
+    <button class="back-btn" id="backBtn" type="button" hidden>← Volver a la maqueta</button>
+
+    <!-- Pantalla del celular: se superpone exactamente sobre la pantalla 3D al acercar la cámara -->
+    <div class="phone-screen" id="phoneScreen" hidden role="dialog" aria-label="App CareSense para la familia (datos de ejemplo)">
+      <div class="ps-status"><span>08:42</span><span class="ps-status-icons" aria-hidden="true">●●●● ▮</span></div>
+      <div class="ps-appbar">
+        <span class="ps-logo">Care<strong>Sense</strong></span>
+        <span class="ps-avatar" aria-hidden="true">C</span>
+      </div>
+
+      <div class="ps-body">
+        <section class="ps-tab is-active" data-tab="hoy">
+          <p class="ps-hello">Buenos días, Carolina</p>
+          <div class="ps-hero">
+            <span class="ps-check" aria-hidden="true">✓</span>
+            <div>
+              <strong>Todo en orden</strong>
+              <p>Mamá tuvo un buen descanso y tomó sus remedios.</p>
+              <small>Actualizado hace 2 min</small>
+            </div>
+          </div>
+          <div class="ps-grid">
+            <div class="ps-tile"><small>Se levantó</small><strong>07:12</strong><span class="ok">Dentro de lo habitual</span></div>
+            <div class="ps-tile"><small>Medicamentos</small><strong>2 de 2</strong><span class="ok">Tomados a tiempo</span></div>
+            <div class="ps-tile"><small>Baño</small><strong>3 visitas</strong><span class="ok">Normal</span></div>
+            <div class="ps-tile"><small>Temp. cocina</small><strong>24 °C</strong><span class="ok">Sin riesgo</span></div>
+          </div>
+          <div class="ps-card">
+            <div class="ps-card-head"><strong>Actividad, últimos 7 días</strong><small>horas activas</small></div>
+            <div class="ps-bars" role="img" aria-label="Horas activas por día: lunes 9, martes 10, miércoles 8, jueves 9, viernes 10, sábado 7, domingo 9">
+              <div><i style="height:78%"></i><b>L</b></div>
+              <div><i style="height:88%"></i><b>M</b></div>
+              <div><i style="height:68%"></i><b>M</b></div>
+              <div><i style="height:80%"></i><b>J</b></div>
+              <div><i style="height:90%"></i><b>V</b></div>
+              <div><i style="height:56%"></i><b>S</b></div>
+              <div class="today"><i style="height:76%"></i><b>D</b></div>
+            </div>
+          </div>
+          <button class="ps-call" type="button" id="psCall">Llamar a Mamá</button>
+        </section>
+
+        <section class="ps-tab" data-tab="alertas">
+          <p class="ps-hello">Alertas escalonadas</p>
+          <div class="ps-levels">
+            <div class="lv lv1"><b>Nivel 1 · Preventivo</b><span>Mensaje de cortesía a la app</span></div>
+            <div class="lv lv2"><b>Nivel 2 · Urgencia</b><span>Alarma, llamada manos libres y máxima prioridad</span></div>
+          </div>
+          <div class="ps-card">
+            <div class="ps-card-head"><strong>Historial</strong><small>últimos 30 días</small></div>
+            <ul class="ps-list">
+              <li><i class="dot1"></i><div><b>Hace 3 días · Nivel 1</b><span>No se levantó a su hora habitual. Resuelta a las 08:05.</span></div></li>
+              <li><i class="dot1"></i><div><b>Hace 9 días · Nivel 1</b><span>Dosis de las 20:00 sin retirar tras 30 min. Recordatorio de voz y aviso a la familia.</span></div></li>
+              <li><i class="dot0"></i><div><b>Nivel 2</b><span>Sin alertas de urgencia ni de calor en la cocina.</span></div></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="ps-tab" data-tab="rutina">
+          <p class="ps-hello">Rutina aprendida</p>
+          <div class="ps-card">
+            <div class="ps-card-head"><strong>Aprendizaje</strong><small>día 7 de 7</small></div>
+            <div class="ps-progress"><i></i></div>
+          </div>
+          <div class="ps-card">
+            <ul class="ps-list ps-routine">
+              <li><div><b>Se levanta</b><span>07:00 a 07:30</span></div></li>
+              <li><div><b>Desayuno (refrigerador)</b><span>08:00 a 09:00</span></div></li>
+              <li><div><b>Medicamentos</b><span>08:30 y 20:00</span></div></li>
+              <li><div><b>Baño nocturno</b><span>0 a 2 visitas</span></div></li>
+              <li><div><b>Se acuesta</b><span>22:00 a 23:00</span></div></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <nav class="ps-nav" role="tablist" aria-label="Secciones de la app">
+        <button type="button" role="tab" class="is-active" data-target="hoy" aria-selected="true">Hoy</button>
+        <button type="button" role="tab" data-target="alertas" aria-selected="false">Alertas</button>
+        <button type="button" role="tab" data-target="rutina" aria-selected="false">Rutina</button>
+      </nav>
+      <p class="ps-sample">Datos de ejemplo</p>
+    </div>
+  </div>
+</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
