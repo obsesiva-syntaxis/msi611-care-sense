@@ -388,3 +388,103 @@
 @media (prefers-reduced-motion: reduce) {
   .phone-screen, #hotspot-layer { transition: none; }
 }
+
+
+/* ── Tarjetas: invitación a abrir el detalle ───────────────────────────── */
+.card .card-cta {
+  display: inline-block;
+  margin-top: 0.55rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--teal-ink);
+}
+
+/* ── Plano técnico (blueprint): el dispositivo queda a la izquierda y la lámina a la derecha ── */
+.bp-panel {
+  position: absolute;
+  z-index: 4;
+  top: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  width: calc(60% - 1.5rem);
+  display: flex;
+  flex-direction: column;
+  color: #e6f2ff;
+  background: #0b2f63;
+  border: 1px solid rgba(207, 232, 255, 0.35);
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateX(28px);
+  clip-path: inset(0 0 0 100% round 1rem);
+  transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), clip-path 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.bp-panel[hidden] { display: none; }
+.bp-panel.is-shown { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 1rem); }
+.bp-panel * { box-sizing: border-box; }
+
+.bp-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.7rem 0.6rem 1rem;
+  border-bottom: 1px dashed rgba(156, 203, 245, 0.5);
+}
+.bp-kicker {
+  display: block;
+  font: 500 0.66rem 'IBM Plex Mono', ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9ccbf5;
+}
+.bp-head h2 { margin: 0.1rem 0 0; font: 800 1.05rem 'Nunito', sans-serif; color: #fff; }
+.bp-tools { display: flex; align-items: center; gap: 0.35rem; }
+.bp-tools button {
+  font: 600 0.78rem 'Inter', system-ui, sans-serif;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.6rem;
+  color: #e6f2ff;
+  background: rgba(207, 232, 255, 0.08);
+  border: 1px solid rgba(207, 232, 255, 0.35);
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+.bp-tools button:hover { background: rgba(207, 232, 255, 0.18); }
+.bp-tools button:focus-visible { outline: 2px solid #ffb454; outline-offset: 2px; }
+.bp-tools .bp-close { margin-left: 0.35rem; font-size: 1.1rem; line-height: 1; padding: 0; width: 2rem; }
+
+.bp-viewport {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: auto;
+  cursor: grab;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+  scrollbar-color: #3b86d1 #0b2f63;
+}
+.bp-viewport.is-panning { cursor: grabbing; user-select: none; }
+.bp-viewport:focus-visible { outline: 2px solid #ffb454; outline-offset: -2px; }
+.bp-canvas { position: relative; }
+.bp-sheet { position: absolute; left: 0; top: 0; width: 1600px; transform-origin: 0 0; user-select: text; }
+.bp-note {
+  flex: none;
+  margin: 0;
+  padding: 0.45rem 1rem;
+  font-size: 0.7rem;
+  color: #9ccbf5;
+  border-top: 1px dashed rgba(156, 203, 245, 0.35);
+}
+
+/* pantallas angostas o verticales: el dispositivo arriba y la lámina abajo */
+.stage.is-stack .bp-panel { top: 40%; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; width: auto; transform: translateY(28px); clip-path: inset(100% 0 0 0 round 1rem); }
+.stage.is-stack .bp-panel.is-shown { transform: none; clip-path: inset(0 0 0 0 round 1rem); }
+.stage.is-stack .bp-note { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-panel, .stage.is-stack .bp-panel { transition: none; transform: none; clip-path: none; }
+}

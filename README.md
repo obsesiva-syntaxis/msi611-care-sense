@@ -26,3 +26,11 @@ Three.js · Vite · JavaScript · CSS
 - Estilos: `src/style.css`
 
 > Proyecto académico. Los datos de la app son ejemplos.
+
+## Plano técnico por dispositivo (novedad)
+
+- `src/models.js`: modelos 3D de los seis dispositivos con el diseño de las láminas (casa con corazón, escudo, sol, reloj de cocina, hub con fotos y pastillero 7×3).
+- `src/blueprints/*.html` + `src/blueprints.js`: las láminas blueprint, importadas como texto (`?raw`).
+- Al hacer clic en un dispositivo (o en su punto, o un segundo toque en celular) la cámara viaja hasta él, queda a la izquierda y aparece la lámina a la derecha (arriba/abajo en pantallas angostas). `Esc` o «Volver a la maqueta» regresa.
+- En el plano: botones − / Ajustar / +, arrastrar para recorrer, doble clic para acercar, pellizco en celular.
+- Las láminas cargan sus fuentes desde Google Fonts (requiere internet).

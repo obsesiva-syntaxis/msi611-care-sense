@@ -7,7 +7,7 @@
     <title>CareSense · Tour 3D</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Inter:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet" />
   </head>
   <body>
 <div class="page">
@@ -20,7 +20,7 @@
       </svg>
       Care<strong>Sense</strong>
     </div>
-    <p class="tagline">Así funciona por dentro: pasa el mouse (o toca) los puntos para conocer cada sensor. Arrastra para girar la maqueta, <kbd>scroll</kbd> para acercarte. Haz clic en el celular para ver la app.</p>
+    <p class="tagline">Así funciona por dentro: pasa el mouse (o toca) los puntos para conocer cada dispositivo. Arrastra para girar la maqueta, <kbd>scroll</kbd> para acercarte. Haz clic en un dispositivo para ver su plano técnico, o en el celular para ver la app.</p>
   </header>
 
   <div class="stage" id="stage">
@@ -113,6 +113,26 @@
       </nav>
       <p class="ps-sample">Datos de ejemplo</p>
     </div>
+
+    <!-- Plano técnico (blueprint) del dispositivo enfocado -->
+    <aside class="bp-panel" id="bpPanel" hidden role="dialog" aria-labelledby="bpTitle">
+      <header class="bp-head">
+        <div>
+          <span class="bp-kicker" id="bpKicker"></span>
+          <h2 id="bpTitle"></h2>
+        </div>
+        <div class="bp-tools" role="group" aria-label="Zoom del plano">
+          <button type="button" id="bpOut" aria-label="Alejar">−</button>
+          <button type="button" id="bpFit">Ajustar</button>
+          <button type="button" id="bpIn" aria-label="Acercar">+</button>
+          <button type="button" id="bpClose" class="bp-close" aria-label="Cerrar el plano y volver a la maqueta">×</button>
+        </div>
+      </header>
+      <div class="bp-viewport" id="bpViewport" tabindex="0" role="region" aria-label="Plano técnico: arrastra para recorrerlo, doble clic para acercar">
+        <div class="bp-canvas" id="bpCanvas"><div class="bp-sheet" id="bpSheet"></div></div>
+      </div>
+      <p class="bp-note">Arrastra para recorrer el plano · doble clic o + / − para el zoom · Esc para volver. Concepto con medidas por validar.</p>
+    </aside>
   </div>
 </div>
     <script type="module" src="/src/main.js"></script>

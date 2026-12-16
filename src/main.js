@@ -1,6 +1,8 @@
 import './style.css'
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createModels } from './models.js';
+import { blueprints } from './blueprints.js';
 
 /* ── Paleta (igual a palette.ts del proyecto original) ───────────────── */
 const palette = {
@@ -15,12 +17,12 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 
 /* ── Posiciones de los dispositivos (igual a anchors.ts) ─────────────── */
 const anchors = {
-  hub: new THREE.Vector3(-1.3, 0.62, 0.6),
-  fridgeSensor: new THREE.Vector3(2.6, 1.55, -2.57),
-  tempSensor: new THREE.Vector3(1.6, 1.2, -3.3),
-  bathSensor: new THREE.Vector3(-3.33, 1.6, -2.1),
-  motionSensor: new THREE.Vector3(-3.36, 2.3, -3.36),
-  pills: new THREE.Vector3(0.55, 1.13, -3.0),
+  hub: new THREE.Vector3(-1.3, 0.66, 0.6),
+  fridgeSensor: new THREE.Vector3(3.47, 1.55, -2.72),
+  tempSensor: new THREE.Vector3(1.6, 1.25, -3.37),
+  bathSensor: new THREE.Vector3(-3.36, 1.6, -2.25),
+  motionSensor: new THREE.Vector3(-3.3, 2.3, -3.3),
+  pills: new THREE.Vector3(0.55, 1.02, -2.98),
   phone: new THREE.Vector3(4.7, 2.3, -0.6),
 };
 
@@ -29,46 +31,47 @@ const info = {
   hub: {
     kicker: 'Hub central',
     title: 'Recibe todas las señales',
-    text: 'Reúne en segundos las señales de los sensores y decide si algo se sale de la rutina esperada.',
+    text: 'Dos placas transparentes con una foto de la familia y una luz cálida. Reúne en segundos las señales de los sensores y decide si algo se sale de la rutina esperada.',
     labelOffset: new THREE.Vector3(0, 0.55, 0),
   },
   fridgeSensor: {
-    kicker: 'Sensor · Cocina',
-    title: 'Sensor del refrigerador',
-    text: 'Si no se abre a las horas de siempre, es una pista indirecta de que algo cambió en la rutina de comer.',
+    kicker: 'Sensor · Refrigerador',
+    title: 'Casa con corazón',
+    text: 'La casa va en el costado y el corazón imán en la puerta: detectan cada apertura. Si no se abre a las horas de siempre, es una pista de que algo cambió en la rutina de comer.',
     labelOffset: new THREE.Vector3(0, 0.22, 0),
   },
   tempSensor: {
-    kicker: 'Sensor · Seguridad',
-    title: 'Temperatura de la cocina',
-    text: 'Vigila el calor sobre la cocina. Si la temperatura sube y se mantiene alta, como cuando queda algo encendido, avisa a la familia antes de que sea un riesgo de incendio.',
+    kicker: 'Sensor · Cocina',
+    title: 'Reloj de cocina',
+    text: 'Muestra la hora en grande y mide la temperatura y la humedad. Si el calor sube y se mantiene alto, puede avisar a la familia antes de que sea un riesgo.',
     labelOffset: new THREE.Vector3(0, 0.22, 0),
   },
   bathSensor: {
     kicker: 'Sensor · Puerta',
-    title: 'Puerta del baño',
-    text: 'Registra aperturas, nunca imágenes ni sonido. Detecta una ausencia prolongada sin invadir la privacidad.',
+    title: 'Casa con escudo',
+    text: 'Registra aperturas y cierres, nunca imágenes ni sonido. Una puerta que no se abre, o que se abre de madrugada, puede avisar a la familia sin invadir la privacidad.',
     labelOffset: new THREE.Vector3(0, 0.22, 0),
   },
   motionSensor: {
     kicker: 'Sensor · Movimiento',
-    title: 'Primera actividad del día',
-    text: 'Detecta cuándo alguien se levanta por primera vez, el dato más temprano de que la mañana empezó bien.',
+    title: 'Casa con sol',
+    text: 'Detecta cuándo alguien se levanta por primera vez, el dato más temprano de que la mañana empezó bien. El centro del sol es la ventana del sensor.',
     labelOffset: new THREE.Vector3(0, 0.22, 0),
   },
   pills: {
     kicker: 'Pastillero inteligente',
-    title: 'Dosis de medicamentos',
-    text: 'Avisa a la familia si la dosis programada no fue retirada a la hora indicada.',
+    title: 'Siete días, tres tomas',
+    text: 'Una luz indica qué tapita toca y un sensor registra cuándo se abre. Si una toma queda sin abrir, avisa a la familia.',
     labelOffset: new THREE.Vector3(0, 0.3, 0),
   },
   phone: {
     kicker: 'Resumen para la familia',
     title: 'Todo en orden',
-    text: 'Un mensaje breve y tranquilo cada día, o una alerta temprana apenas algo no cuadra. Haz clic (o toca de nuevo) para ver la app.',
+    text: 'Un mensaje breve y tranquilo cada día, o una alerta temprana apenas algo no cuadra.',
     labelOffset: new THREE.Vector3(0, 0.1, 0),
   },
 };
+const cta = (key) => (key === 'phone' ? 'Ver la app' : 'Ver plano técnico');
 
 /* ── Setup base ───────────────────────────────────────────────────────── */
 const stage = document.getElementById('stage');
@@ -210,90 +213,40 @@ function pulseRing(parent, color = palette.tealGlow) {
   return mesh;
 }
 
-function sensor(position, color = palette.tealGlow) {
-  const group = new THREE.Group();
+const models = createModels(palette);
+const fridgeSensorMesh = models.fridge;
+const bathSensorMesh = models.door;
+const motionSensorMesh = models.motion;
+const tempSensorMesh = models.kitchen;
+const hubGroup = models.hub;
+const pillGroup = models.pills;
+const hubRingMat = models.animated.hubGlow;
+const pillStripMat = models.animated.pillLit[0];
+
+function mount(group, position, rotY = 0) {
   group.position.copy(position);
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(0.16, 0.24, 0.16),
-    new THREE.MeshStandardMaterial({ color: palette.white, roughness: 0.35 }),
-  );
-  body.castShadow = true;
-  group.add(body);
-  const led = new THREE.Mesh(
-    new THREE.SphereGeometry(0.035, 12, 12),
-    new THREE.MeshBasicMaterial({ color, toneMapped: false }),
-  );
-  led.position.set(0, 0.06, 0);
-  group.add(led);
-  pulseRing(group, color);
+  group.rotation.y = rotY;
   devices.add(group);
-  return group;
 }
+// los sensores van pegados a la pared (la placa trasera queda sobre la superficie)
+mount(fridgeSensorMesh, new THREE.Vector3(3.425, 1.55, -2.78), Math.PI / 2);      // costado del refrigerador
+mount(bathSensorMesh, new THREE.Vector3(-3.4, 1.6, -2.3), Math.PI / 2);          // marco de la puerta
+mount(motionSensorMesh, new THREE.Vector3(-3.329, 2.3, -3.329), Math.PI / 4);    // esquina de la habitación
+mount(tempSensorMesh, new THREE.Vector3(1.6, 1.25, -3.4), 0);                    // muro sobre el mesón
+mount(hubGroup, new THREE.Vector3(-1.3, 0.455, 0.6), Math.PI / 4);               // mesa de centro
+mount(pillGroup, new THREE.Vector3(0.55, 0.953, -2.98), Math.PI / 12);           // mesón de la cocina
 
-const fridgeSensorMesh = sensor(anchors.fridgeSensor);
-const tempSensorMesh = sensor(anchors.tempSensor, palette.orange);
-const bathSensorMesh = sensor(anchors.bathSensor);
-const motionSensorMesh = sensor(anchors.motionSensor);
-
-let hubRingMat;
-const hubGroup = new THREE.Group();
-hubGroup.position.copy(anchors.hub);
-{
-  const base = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.26, 0.3, 0.42, 32),
-    new THREE.MeshStandardMaterial({ color: palette.device, roughness: 0.45, metalness: 0.2 }),
-  );
-  base.position.y = 0.06;
-  base.castShadow = true;
-  hubGroup.add(base);
-
-  hubRingMat = new THREE.MeshStandardMaterial({ color: palette.teal, emissive: palette.tealGlow, emissiveIntensity: 1.6, toneMapped: false });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.03, 12, 40), hubRingMat);
-  ring.position.y = 0.28;
-  hubGroup.add(ring);
-
-  const disc = new THREE.Mesh(
-    new THREE.CircleGeometry(0.15, 32),
-    new THREE.MeshStandardMaterial({ color: palette.counter, roughness: 0.3 }),
-  );
-  disc.position.y = 0.275;
-  disc.rotation.x = -Math.PI / 2;
-  hubGroup.add(disc);
-
-  const hubLight = new THREE.PointLight(palette.tealGlow, 2.5, 2.2);
-  hubLight.position.y = 0.5;
-  hubGroup.add(hubLight);
-
-  pulseRing(hubGroup);
+// anillos de pulso: viven en el mundo (no rotados), delante de cada dispositivo
+function ringFor(group, local, color) {
+  group.updateMatrixWorld(true);
+  const ring = pulseRing(devices, color);
+  ring.position.copy(group.localToWorld(new THREE.Vector3(...local)));
 }
-devices.add(hubGroup);
-
-let pillStripMat;
-const pillGroup = new THREE.Group();
-pillGroup.position.copy(anchors.pills);
-{
-  const body = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.2, 0.22, 0.42, 24),
-    new THREE.MeshStandardMaterial({ color: palette.counter, roughness: 0.4 }),
-  );
-  body.position.y = 0.2;
-  body.castShadow = true;
-  pillGroup.add(body);
-
-  pillStripMat = new THREE.MeshStandardMaterial({ color: palette.orange, emissive: palette.orange, emissiveIntensity: 0.7, toneMapped: false });
-  const strip = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.08, 24), pillStripMat);
-  strip.position.y = 0.2;
-  pillGroup.add(strip);
-
-  const capsule = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.03, 0.06, 4, 8),
-    new THREE.MeshStandardMaterial({ color: palette.white }),
-  );
-  capsule.position.set(0.13, 0.03, 0.14);
-  capsule.rotation.z = Math.PI / 2;
-  pillGroup.add(capsule);
-}
-devices.add(pillGroup);
+ringFor(fridgeSensorMesh, [-0.04, -0.02, 0.07], palette.tealGlow);
+ringFor(bathSensorMesh, [-0.07, -0.02, 0.07], palette.tealGlow);
+ringFor(motionSensorMesh, [0, -0.01, 0.07], palette.tealGlow);
+ringFor(tempSensorMesh, [0, 0, 0.08], palette.orange);
+ringFor(hubGroup, [0, 0.12, 0.2], palette.tealGlow);
 
 const phoneGroup = new THREE.Group();
 phoneGroup.position.copy(anchors.phone);
@@ -418,7 +371,7 @@ const hotspots = Object.keys(anchors).map((key) => {
   const card = document.createElement('div');
   card.className = 'card';
   card.setAttribute('role', 'note');
-  card.innerHTML = `<span class="kicker">${info[key].kicker}</span><h3>${info[key].title}</h3><p>${info[key].text}</p>`;
+  card.innerHTML = `<span class="kicker">${info[key].kicker}</span><h3>${info[key].title}</h3><p>${info[key].text}</p><span class="card-cta">${cta(key)} →</span>`;
   hotspotLayer.appendChild(card);
 
   return { key, worldPos, dot, card };
@@ -458,15 +411,14 @@ hotspots.forEach((h) => {
     lastDotPointer = e.pointerType;
     if (e.pointerType !== 'mouse') {
       e.preventDefault();
-      if (h.key === 'phone' && activeKey === 'phone') { openPhone(); return; }
-      if (activeKey === h.key) clearActive(h.key);
-      else setActive(h.key);
+      if (activeKey === h.key) { openFor(h.key); return; }
+      setActive(h.key);
     }
   });
   h.dot.addEventListener('click', () => {
     const type = lastDotPointer;
     lastDotPointer = '';
-    if (h.key === 'phone' && type !== 'touch' && type !== 'pen') openPhone();
+    if (type !== 'touch' && type !== 'pen') openFor(h.key);
   });
 });
 
@@ -500,13 +452,14 @@ renderer.domElement.addEventListener('pointerleave', (e) => {
 });
 
 
-/* ── Foco en el celular: la cámara viaja hasta la pantalla y aparece la app ── */
+/* ── Foco: la cámara viaja a un dispositivo y aparece su plano técnico (o la app, en el celular) ── */
 const backBtn = document.getElementById('backBtn');
 const phoneScreen = document.getElementById('phoneScreen');
 const PHONE_FOCUS_Y = Math.PI / 4 - 0.15; // misma rotación del modelo
 const phoneNormal = new THREE.Vector3(Math.sin(PHONE_FOCUS_Y), 0, Math.cos(PHONE_FOCUS_Y));
 const saved = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
 let focusState = 'none'; // none | in | open | out
+let focusKey = null;
 let tween = null;
 
 function focusPose() {
@@ -519,9 +472,46 @@ function focusPose() {
   return { target: anchors.phone.clone(), pos: anchors.phone.clone().addScaledVector(phoneNormal, d) };
 }
 
+/* Dónde se ubica la cámara para cada dispositivo: el objeto queda a la izquierda (arriba en celular)
+   y el plano técnico ocupa el resto de la pantalla. `local` es el centro del conjunto en coordenadas
+   del grupo, `size` su tamaño aproximado (ancho, alto) y `elev` la elevación de la cámara en grados. */
+const focusSpecs = {
+  fridgeSensor: { obj: fridgeSensorMesh, local: [-0.043, -0.02, 0.03], size: [0.3, 0.2], elev: 8 },
+  bathSensor: { obj: bathSensorMesh, local: [-0.07, -0.02, 0.03], size: [0.36, 0.2], elev: 8 },
+  motionSensor: { obj: motionSensorMesh, local: [0, -0.01, 0.03], size: [0.28, 0.26], elev: 8 },
+  tempSensor: { obj: tempSensorMesh, local: [0, 0, 0.03], size: [0.38, 0.3], elev: 8 },
+  hub: { obj: hubGroup, local: [0, 0.2, 0], size: [0.78, 0.52], elev: 16 },
+  pills: { obj: pillGroup, local: [0, 0.07, 0], size: [0.78, 0.5], elev: 56 },
+};
+
+function layoutMode() {
+  const r = stage.getBoundingClientRect();
+  return r.width < 760 || r.width / r.height < 0.95 ? 'stack' : 'side';
+}
+
+function devicePose(key) {
+  const spec = focusSpecs[key];
+  const mode = layoutMode();
+  stage.classList.toggle('is-stack', mode === 'stack');
+  spec.obj.updateMatrixWorld(true);
+  const P = spec.obj.localToWorld(new THREE.Vector3(...spec.local));
+  const n = new THREE.Vector3(0, 0, 1).transformDirection(spec.obj.matrixWorld);
+  const e = THREE.MathUtils.degToRad(spec.elev);
+  const viewDir = n.multiplyScalar(Math.cos(e)).add(new THREE.Vector3(0, Math.sin(e), 0)).normalize(); // del objeto hacia la cámara
+  const vTan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / camera.zoom;
+  const hTan = vTan * camera.aspect;
+  const fit = mode === 'side' ? { cx: -0.58, cy: 0, w: 0.72, h: 1.3 } : { cx: 0, cy: 0.56, w: 1.5, h: 0.6 };
+  const d = Math.max(spec.size[0] / (fit.w * hTan), spec.size[1] / (fit.h * vTan));
+  const fwd = viewDir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  const target = P.clone().addScaledVector(right, -fit.cx * d * hTan).addScaledVector(up, -fit.cy * d * vTan);
+  return { target, pos: target.clone().addScaledVector(viewDir, d) };
+}
+
 const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
-function startTween(toPos, toTarget, toRotZ, onDone) {
+function startTween(toPos, toTarget, toRotZ, onDone, withPhone = true) {
   tween = {
     t0: performance.now(),
     dur: reducedMotion ? 1 : 1100,
@@ -529,6 +519,7 @@ function startTween(toPos, toTarget, toRotZ, onDone) {
     fromTarget: controls.target.clone(), toTarget,
     fromRotZ: phoneGroup.rotation.z, toRotZ,
     fromY: phoneGroup.position.y, toY: anchors.phone.y,
+    withPhone,
     onDone,
   };
 }
@@ -540,8 +531,10 @@ function stepTween() {
   camera.position.lerpVectors(tween.fromPos, tween.toPos, e);
   controls.target.lerpVectors(tween.fromTarget, tween.toTarget, e);
   camera.lookAt(controls.target);
-  phoneGroup.rotation.z = THREE.MathUtils.lerp(tween.fromRotZ, tween.toRotZ, e);
-  phoneGroup.position.y = THREE.MathUtils.lerp(tween.fromY, tween.toY, e);
+  if (tween.withPhone) {
+    phoneGroup.rotation.z = THREE.MathUtils.lerp(tween.fromRotZ, tween.toRotZ, e);
+    phoneGroup.position.y = THREE.MathUtils.lerp(tween.fromY, tween.toY, e);
+  }
   if (k >= 1) {
     const done = tween.onDone;
     tween = null;
@@ -568,9 +561,9 @@ function placePhoneScreen() {
   });
 }
 
-function openPhone() {
-  if (focusState !== 'none') return;
+function beginFocus(key) {
   focusState = 'in';
+  focusKey = key;
   controls.autoRotate = false;
   controls.enabled = false;
   hintEl.classList.add('is-faded');
@@ -579,6 +572,17 @@ function openPhone() {
   saved.target.copy(controls.target);
   stage.classList.add('is-focus');
   renderer.domElement.classList.remove('is-pointer');
+  pulseRings.forEach((r) => { r.visible = false; });
+}
+
+function openFor(key) {
+  if (key === 'phone') openPhone();
+  else openDevice(key);
+}
+
+function openPhone() {
+  if (focusState !== 'none') return;
+  beginFocus('phone');
   const pose = focusPose();
   startTween(pose.pos, pose.target, 0, () => {
     focusState = 'open';
@@ -590,22 +594,140 @@ function openPhone() {
   });
 }
 
-function closePhone() {
-  if (focusState !== 'open') return;
-  focusState = 'out';
-  phoneScreen.classList.remove('is-shown');
-  backBtn.hidden = true;
-  setTimeout(() => { phoneScreen.hidden = true; }, reducedMotion ? 0 : 350);
-  startTween(saved.pos.clone(), saved.target.clone(), 0.04, () => {
-    focusState = 'none';
-    controls.enabled = true;
-    controls.update();
-    stage.classList.remove('is-focus');
-  });
+function openDevice(key) {
+  if (focusState !== 'none' || !focusSpecs[key]) return;
+  beginFocus(key);
+  stage.classList.add('is-device');
+  const pose = devicePose(key);
+  startTween(pose.pos, pose.target, 0, () => {
+    focusState = 'open';
+    backBtn.hidden = false;
+    showBlueprint(key);
+    bp.close.focus({ preventScroll: true });
+  }, false);
 }
 
-backBtn.addEventListener('click', closePhone);
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePhone(); });
+function closeFocus() {
+  if (focusState !== 'open') return;
+  const wasPhone = focusKey === 'phone';
+  focusState = 'out';
+  if (wasPhone) {
+    phoneScreen.classList.remove('is-shown');
+    setTimeout(() => { phoneScreen.hidden = true; }, reducedMotion ? 0 : 350);
+  } else {
+    hideBlueprint();
+  }
+  backBtn.hidden = true;
+  startTween(saved.pos.clone(), saved.target.clone(), 0.04, () => {
+    focusState = 'none';
+    focusKey = null;
+    controls.enabled = true;
+    controls.update();
+    stage.classList.remove('is-focus', 'is-device', 'is-stack');
+    pulseRings.forEach((r) => { r.visible = true; });
+  }, wasPhone);
+}
+
+backBtn.addEventListener('click', closeFocus);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFocus(); });
+
+/* ── Plano técnico: la lámina blueprint (1600 px de ancho) escalada dentro del panel ── */
+const bp = {
+  panel: document.getElementById('bpPanel'),
+  kicker: document.getElementById('bpKicker'),
+  title: document.getElementById('bpTitle'),
+  viewport: document.getElementById('bpViewport'),
+  canvas: document.getElementById('bpCanvas'),
+  sheet: document.getElementById('bpSheet'),
+  close: document.getElementById('bpClose'),
+};
+const BP_W = 1600;
+let bpScale = 0.5;
+let bpH = 1300;
+let bpHideTimer = 0;
+
+function bpApply() {
+  bp.canvas.style.width = `${BP_W * bpScale}px`;
+  bp.canvas.style.height = `${bpH * bpScale}px`;
+  bp.sheet.style.transform = `scale(${bpScale})`;
+}
+const bpFitScale = () => Math.max(bp.viewport.clientWidth / BP_W, 0.4);
+function bpZoomTo(next, anchorX, anchorY) {
+  const vp = bp.viewport;
+  const ax = anchorX ?? vp.clientWidth / 2;
+  const ay = anchorY ?? vp.clientHeight / 2;
+  const sx = (vp.scrollLeft + ax) / bpScale;
+  const sy = (vp.scrollTop + ay) / bpScale;
+  bpScale = Math.min(1.6, Math.max(0.25, next));
+  bpApply();
+  vp.scrollLeft = sx * bpScale - ax;
+  vp.scrollTop = sy * bpScale - ay;
+}
+
+function showBlueprint(key) {
+  clearTimeout(bpHideTimer);
+  const data = blueprints[key];
+  bp.kicker.textContent = data.label;
+  bp.title.textContent = info[key].title;
+  bp.sheet.innerHTML = data.html;
+  bp.panel.hidden = false;
+  bpH = bp.sheet.firstElementChild?.offsetHeight || 1300;
+  bp.viewport.scrollTo(0, 0);
+  bpScale = bpFitScale();
+  bpApply();
+  requestAnimationFrame(() => bp.panel.classList.add('is-shown'));
+}
+
+function hideBlueprint() {
+  bp.panel.classList.remove('is-shown');
+  bpHideTimer = setTimeout(() => { bp.panel.hidden = true; bp.sheet.innerHTML = ''; }, reducedMotion ? 0 : 450);
+}
+
+bp.close.addEventListener('click', closeFocus);
+document.getElementById('bpIn').addEventListener('click', () => bpZoomTo(bpScale * 1.25));
+document.getElementById('bpOut').addEventListener('click', () => bpZoomTo(bpScale / 1.25));
+document.getElementById('bpFit').addEventListener('click', () => { bpZoomTo(bpFitScale()); bp.viewport.scrollTo(0, 0); });
+bp.viewport.addEventListener('dblclick', (e) => {
+  const r = bp.viewport.getBoundingClientRect();
+  bpZoomTo(bpScale < 0.9 ? 1 : bpFitScale(), e.clientX - r.left, e.clientY - r.top);
+});
+bp.viewport.addEventListener('wheel', (e) => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  const r = bp.viewport.getBoundingClientRect();
+  bpZoomTo(bpScale * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+
+// arrastrar para recorrer el plano con el mouse
+let bpPan = null;
+bp.viewport.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  bpPan = { x: e.clientX, y: e.clientY, l: bp.viewport.scrollLeft, t: bp.viewport.scrollTop };
+  bp.viewport.setPointerCapture(e.pointerId);
+  bp.viewport.classList.add('is-panning');
+});
+bp.viewport.addEventListener('pointermove', (e) => {
+  if (!bpPan) return;
+  bp.viewport.scrollLeft = bpPan.l - (e.clientX - bpPan.x);
+  bp.viewport.scrollTop = bpPan.t - (e.clientY - bpPan.y);
+});
+['pointerup', 'pointercancel'].forEach((t) => bp.viewport.addEventListener(t, () => { bpPan = null; bp.viewport.classList.remove('is-panning'); }));
+
+// pellizco con dos dedos para acercar o alejar (un dedo recorre con scroll nativo)
+let pinch = null;
+const touchDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+bp.viewport.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 2) pinch = { d: touchDist(e.touches), s: bpScale };
+}, { passive: true });
+bp.viewport.addEventListener('touchmove', (e) => {
+  if (!pinch || e.touches.length !== 2) return;
+  e.preventDefault();
+  const r = bp.viewport.getBoundingClientRect();
+  const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+  const my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+  bpZoomTo(pinch.s * (touchDist(e.touches) / pinch.d), mx, my);
+}, { passive: false });
+bp.viewport.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinch = null; });
 
 phoneScreen.querySelectorAll('.ps-nav button').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -620,7 +742,7 @@ phoneScreen.querySelectorAll('.ps-nav button').forEach((btn) => {
 const psCall = document.getElementById('psCall');
 psCall.addEventListener('click', () => { psCall.textContent = 'Llamando… (demo)'; setTimeout(() => { psCall.textContent = 'Llamar a Mamá'; }, 2200); });
 
-/* clic directo sobre el modelo 3D del celular */
+/* clic directo sobre el modelo 3D de cualquier dispositivo */
 let downAt = null;
 renderer.domElement.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; });
 renderer.domElement.addEventListener('pointerup', (e) => {
@@ -631,8 +753,22 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const r = renderer.domElement.getBoundingClientRect();
   const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  if (raycaster.intersectObject(phoneGroup, true).length) openPhone();
+  const key = keyFromHit(raycaster.intersectObjects(hitTargets, true)[0]);
+  if (!key) return;
+  // en pantallas táctiles el primer toque muestra la tarjeta y el segundo abre
+  if (e.pointerType === 'touch' && activeKey !== key) { setActive(key); return; }
+  openFor(key);
 });
+
+function keyFromHit(hit) {
+  let obj = hit?.object ?? null;
+  while (obj) {
+    const k = keyByObject.get(obj);
+    if (k) return k;
+    obj = obj.parent;
+  }
+  return null;
+}
 
 /* ── Layout / resize ──────────────────────────────────────────────────── */
 function resize() {
@@ -643,10 +779,17 @@ function resize() {
   camera.updateProjectionMatrix();
   renderer.setSize(rect.width, rect.height);
   if (focusState === 'open') {
-    const pose = focusPose();
-    camera.position.copy(pose.pos);
-    camera.lookAt(pose.target);
-    placePhoneScreen();
+    if (focusKey === 'phone') {
+      const pose = focusPose();
+      camera.position.copy(pose.pos);
+      camera.lookAt(pose.target);
+      placePhoneScreen();
+    } else {
+      const pose = devicePose(focusKey);
+      camera.position.copy(pose.pos);
+      controls.target.copy(pose.target);
+      camera.lookAt(pose.target);
+    }
   }
 }
 new ResizeObserver(resize).observe(stage);
@@ -699,15 +842,10 @@ function tick() {
   if (focusState === 'none' && !isDragging && pointerNDC.x > -2) {
     raycaster.setFromCamera(pointerNDC, camera);
     const hit = raycaster.intersectObjects(hitTargets, true)[0];
-    let key = null;
-    let obj = hit?.object ?? null;
-    while (obj && !key) {
-      key = keyByObject.get(obj) ?? null;
-      obj = obj.parent;
-    }
+    const key = keyFromHit(hit);
     if (key) setActive(key);
     else if (activeKey) clearActive(activeKey);
-    renderer.domElement.classList.toggle('is-pointer', key === 'phone');
+    renderer.domElement.classList.toggle('is-pointer', !!key);
   }
 
   // Proyectar los puntos del mundo 3D a coordenadas de pantalla
